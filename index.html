@@ -19,7 +19,7 @@
 <div class="wave"><span id="round">ROUND 1</span><span id="time">18s</span></div><div class="track"><div class="fill" id="fill"></div></div>
 <div class="stats"><div class="stat"><i>♟</i><span>FIGHTERS</span><strong id="fighters">1</strong></div><div class="stat"><i>▰</i><span>GUN</span><strong id="gun">1</strong></div><div class="stat"><i>⬡</i><span>SHIELDS</span><strong id="shield">0</strong></div></div></header>
 <div class="toast" id="toast" role="status"></div><div class="hint" id="hint"><b>‹</b> SWIPE TO AIM · SHOOT ROLLERS <b>›</b></div><div class="footer"></div>
-<section class="screen" id="screen"><div class="panel"><div class="sigil" id="sigil"><span>☠</span></div><div class="kicker" id="kicker">ZOMBIE SURVIVAL</div><h1 id="title">DEADSPAN</h1><p id="desc">Hold back the horde. Shoot the side rollers to extend bonus bridges, then break the moving crates before they reach you.</p><button class="primary" id="mainButton">START RUN</button><button class="secondary hidden" id="restart">RESET RUN</button><div class="choices hidden" id="choices"></div><div class="small" id="footnote">Swipe left or right to aim.<br>Auto-fire. Shoot blue rollers to build bridges.</div></div></section>
+<section class="screen" id="screen"><div class="panel"><div class="sigil" id="sigil"><span>☠</span></div><div class="kicker" id="kicker">ZOMBIE SURVIVAL · V4</div><h1 id="title">DEADSPAN</h1><p id="desc">Hold back the horde. Shoot the side rollers to extend bonus bridges, then break the moving crates before they reach you.</p><button class="primary" id="mainButton">START RUN</button><button class="secondary hidden" id="restart">RESET RUN</button><div class="choices hidden" id="choices"></div><div class="small" id="footnote">Swipe left or right to aim.<br>Auto-fire. Shoot blue rollers to build bridges.</div></div></section>
 </main>
 <script src="sprites-v3.js"></script>
 <script>
@@ -42,10 +42,10 @@ $('sound').addEventListener('click',()=>{sound=!sound;try{localStorage.setItem('
 function toast(msg,bad=false){$('toast').textContent=msg;$('toast').className='toast show'+(bad?' bad':'');toastTimer=1.1}
 function resetStats(){fighters=1;gun=1;shields=0;rapid=1;bonusDamage=0;pierce=0;spread=0;killCount=0;misses=0;round=1;furthest=1;playerX=aimX=0}
 function beginRound(r){
- round=r;time=0;roundLength=Math.min(34,20+Math.floor((r-1)*.72));spawnTimer=.65;dropTimer=8.0;fireTimer=0;spawnIndex=0;dropIndex=0;bullets=[];zombies=[];supplies=[];particles=[];floating=[];muzzle=0;flashTimer=0;toastTimer=0;playerX=aimX=0;$('flash').classList.remove('hit');$('toast').classList.remove('show');mode='play';pointer=null;
+ round=r;time=0;roundLength=Math.min(34,20+Math.floor((r-1)*.72));spawnTimer=1.35;dropTimer=10.5;fireTimer=0;spawnIndex=0;dropIndex=0;bullets=[];zombies=[];supplies=[];particles=[];floating=[];muzzle=0;flashTimer=0;toastTimer=0;playerX=aimX=0;$('flash').classList.remove('hit');$('toast').classList.remove('show');mode='play';pointer=null;
  // A visible, compact leading wave from the very first shot.
- for(let row=0;row<4+Math.min(3,Math.floor((r-1)/3));row++){let n=4+row+Math.min(2,r-1);for(let i=0;i<n;i++){let xx=(i-(n-1)/2)*Math.min(.19,1.05/Math.max(1,n-1));addZombie('walker',xx+(hash(row*31+i*7+r)-.5)*.055,59+row*10+hash(i*19+r)*4)}}
- addZombie('giant',r%2?.18:-.18,76);
+ for(let row=0;row<4+Math.min(3,Math.floor((r-1)/3));row++){let n=4+row+Math.min(2,r-1);for(let i=0;i<n;i++){let xx=(i-(n-1)/2)*Math.min(.19,1.05/Math.max(1,n-1));addZombie('walker',xx+(hash(row*31+i*7+r)-.5)*.055,64+row*10+hash(i*19+r)*4)}}
+ addZombie('giant',r%2?.18:-.18,85);
  spawnSupply(-1,'fighter');spawnSupply(1,'gun');$('screen').classList.add('hidden');$('hint').classList.toggle('hidden',r!==1);hud();beep(245,.18,.038,'triangle',380)
 }
 function startRun(){resetStats();beginRound(1)}
@@ -77,7 +77,7 @@ function floatText(x,z,s,col='#e2ffd0'){let p=P(x,z);floating.push({x:p.x,y:p.y-
 function addZombie(type,x,z){
  let i=spawnIndex++,r=round,giant=type==='giant',runner=type==='runner';
  let hp=giant?Math.round(15+Math.pow(r,1.82)*8):runner?1+Math.floor(Math.pow(r-1,1.43)*.95):1+(i%3===0?1:0)+Math.floor(Math.pow(r-1,1.66)*1.20);
- let speed=(giant?7.2:runner?14.2:10.1)+Math.min(22,(r-1)*.86);
+ let speed=(giant?4.8:runner?9.2:6.6)+Math.min(19,(r-1)*.64);
  zombies.push({type,x:clamp(x,-.565,.565),z,hp,maxHp:hp,speed,id:i,hit:0,phase:hash(i+r*4)*7});
 }
 function spawnZombie(){
@@ -92,8 +92,8 @@ function spawnSupply(side,kind){
  kind=kind||(side<0?(idx%4===0?'gun':'fighter'):(idx%5===0?'fighter':'gun'));
  let steps=Math.min(40,kind==='fighter'?3+Math.floor((r-1)*1.65):4+Math.floor((r-1)*1.9));
  let hp=Math.max(3,kind==='gun'?5+Math.floor(Math.pow(r-1,1.9)*4.0):3+Math.floor(Math.pow(r-1,1.82)*3.4));
- let limit=Math.max(5.4,8.3-(r-1)*.12);
- supplies.push({type:'bridge',kind,side,x:side*.845,z:13,extent:13,maxExtent:78,progress:0,steps,life:limit,limit,crateHP:hp,hp:1,maxHp:1,id:idx,hit:0,rollSpeed:20+Math.min(12,r*.75)});
+ let limit=Math.max(7.5,12.5-(r-1)*.20);
+ supplies.push({type:'bridge',kind,side,x:side*.845,z:13,extent:13,maxExtent:78,progress:0,steps,life:limit,limit,crateHP:hp,hp:1,maxHp:1,id:idx,hit:0,rollSpeed:12.5+Math.min(10,(r-1)*.55)});
 }
 function fire(){
  let damage=1+Math.floor((gun-1)/3)+bonusDamage,actual=Math.min(fighters,12),numExtra=Math.min(spread,4),speed=175,shots=actual+numExtra;
@@ -108,7 +108,7 @@ function fire(){
 }
 function extendBridge(t){
  t.progress++;t.hit=.14;t.extent=13+(t.maxExtent-13)*t.progress/t.steps;t.z=t.extent;burst(t.x,t.z,'#64c9ff',5);
- if(t.progress>=t.steps){t.type=t.kind;t.z=t.maxExtent;t.hp=t.maxHp=t.crateHP;t.life=5.4;t.limit=5.4;floatText(t.x,t.z,'BRIDGE OPEN','#dcf4ff');beep(430,.12,.038,'triangle',710)}
+ if(t.progress>=t.steps){t.type=t.kind;t.z=t.maxExtent;t.hp=t.maxHp=t.crateHP;t.life=9.2;t.limit=9.2;floatText(t.x,t.z,'BRIDGE OPEN','#dcf4ff');beep(430,.12,.038,'triangle',710)}
  else{beep(240+t.progress*32,.045,.013,'triangle',300)}
 }
 let lastGunSound=0;
@@ -121,8 +121,8 @@ function update(dt){
  scroll+=dt*5.7;time+=dt;fireTimer-=dt;dropTimer-=dt;spawnTimer-=dt;muzzle=Math.max(0,muzzle-dt);
  if(keys.ArrowLeft||keys.a||keys.A)aimX-=dt*2.25;if(keys.ArrowRight||keys.d||keys.D)aimX+=dt*2.25;aimX=clamp(aimX,-.89,.89);playerX=lerp(playerX,aimX,1-Math.exp(-dt*19));
  if(time>5)$('hint').classList.add('hidden');
- if(time<roundLength&&spawnTimer<=0){spawnZombie();spawnTimer=Math.max(.25,1.02-(round-1)*.064)*(.85+Math.random()*.25)}
- if(time<roundLength-3&&dropTimer<=0){spawnSupply();dropTimer=clamp(8.5-(round-1)*.09,6.7,8.5)}
+ if(time<roundLength&&spawnTimer<=0){spawnZombie();spawnTimer=Math.max(.34,1.48-(round-1)*.075)*(.85+Math.random()*.25)}
+ if(time<roundLength-3&&dropTimer<=0){spawnSupply();dropTimer=clamp(10.5-(round-1)*.13,6.9,10.5)}
  if(fireTimer<=0){fire();fireTimer=Math.max(.075,.165/(rapid*(1+Math.min(8,gun-1)*.045)))}
  for(let b of bullets){
   b.oldZ=b.z;b.z+=b.vz*dt;b.x+=b.vx*dt;b.life-=dt;if(b.z>125||Math.abs(b.x)>1.16)b.life=0;
@@ -146,7 +146,7 @@ function update(dt){
  for(let z of zombies){
   z.z-=z.speed*dt;z.hit=Math.max(0,z.hit-dt);
   // A packed horde lunges toward your squad across the apron, but only at close range.
-  if(z.z<15)z.x=lerp(z.x,playerX,dt*(z.type==='giant'?.85:1.6));
+  if(z.z<12)z.x=lerp(z.x,playerX,dt*(z.type==='giant'?.65:1.15));
   if((z.z<2.1&&Math.abs(z.x-playerX)<(z.type==='giant'?.32:.18))||z.z< -8){z.hp=0;hitPlayer(z);if(mode==='dead')return}
  }
  zombies=zombies.filter(t=>t.hp>0);
@@ -281,7 +281,7 @@ function drawCharacter(type,x,z,id,hit=false,scale=1){
  ellipse(p.x+5*s,p.y+3*s,(giant?16:9)*s,(giant?6:3)*s,'#202f2b49');
  ellipse(p.x+1*s,p.y+.8*s,(giant?12:6)*s,(giant?4:2)*s,'#273b315b');
  if(atlasReady){
-  let phase=(world*(type==='runner'?24:type==='giant'?12:18)+id*.73)%10,f=Math.floor(phase),cell=giant?43.5:43.7,ww=cell*s*(giant?1.10:player?1.16:1.22),hh=cell*s*176/160;
+  let phase=(world*(type==='runner'?16:type==='giant'?8:type==='player'?18:12)+id*.73)%10,f=Math.floor(phase),cell=giant?43.5:43.7,ww=cell*s*(giant?1.10:player?1.16:1.22),hh=cell*s*176/160;
   C.drawImage(atlas,f*160,atlasRows[type]*176,160,176,p.x-ww/2,p.y-hh*(160/176)+bob,ww,hh);
   if(hit){C.globalAlpha=.35;ellipse(p.x,p.y-hh*.42,(giant?7.5:4)*s,(giant?7:3.5)*s,'#ffd181');C.globalAlpha=1}
  }else{
@@ -304,7 +304,7 @@ function drawRoller(t){
  let dest=P(t.x,t.maxExtent),ds=dest.q*W/400;
  drawCrate({x:t.x,z:t.maxExtent,type:t.kind,hp:t.crateHP,maxHp:t.crateHP,hit:0,life:t.life,limit:t.limit,locked:true,id:t.id});
  if(atlasReady){
-  let f=Math.floor(world*15+t.progress*3)%8,ww=w*1.22,hh=ww*176/160;
+  let f=Math.floor(world*10+t.progress*3)%8,ww=w*1.22,hh=ww*176/160;
   ellipse(p.x+5*s,p.y+2*s,w*.53,5*s,'#163d465b');
   C.drawImage(atlas,f*160,5*176,160,176,p.x-ww/2,p.y-hh*160/176,ww,hh);
  }else{
