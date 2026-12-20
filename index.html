@@ -13,24 +13,27 @@
 </head>
 <body>
 <main id="game" aria-label="Deadspan zombie bridge shooter">
+<canvas id="world3d" aria-hidden="true" style="pointer-events:none"></canvas>
 <canvas id="field" aria-label="Bridge battlefield"></canvas>
 <div class="flash" id="flash"></div>
 <header class="hud"><div class="top"><div class="brand">DEADSPAN</div><div class="actions"><button class="icon" id="sound" aria-label="Mute sound">♪</button><button class="icon" id="pause" aria-label="Pause">Ⅱ</button></div></div>
 <div class="wave"><span id="round">ROUND 1</span><span id="time">18s</span></div><div class="track"><div class="fill" id="fill"></div></div>
 <div class="stats"><div class="stat"><i>♟</i><span>FIGHTERS</span><strong id="fighters">1</strong></div><div class="stat"><i>▰</i><span>GUN</span><strong id="gun">1</strong></div><div class="stat"><i>⬡</i><span>SHIELDS</span><strong id="shield">0</strong></div></div></header>
 <div class="toast" id="toast" role="status"></div><div class="hint" id="hint"><b>‹</b> SWIPE TO AIM · SHOOT ROLLERS <b>›</b></div><div class="footer"></div>
-<section class="screen" id="screen"><div class="panel"><div class="sigil" id="sigil"><span>☠</span></div><div class="kicker" id="kicker">ZOMBIE SURVIVAL · V4</div><h1 id="title">DEADSPAN</h1><p id="desc">Hold back the horde. Shoot the side rollers to extend bonus bridges, then break the moving crates before they reach you.</p><button class="primary" id="mainButton">START RUN</button><button class="secondary hidden" id="restart">RESET RUN</button><div class="choices hidden" id="choices"></div><div class="small" id="footnote">Swipe left or right to aim.<br>Auto-fire. Shoot blue rollers to build bridges.</div></div></section>
+<section class="screen" id="screen"><div class="panel"><div class="sigil" id="sigil"><span>☠</span></div><div class="kicker" id="kicker">REAL-TIME 3D · V5</div><h1 id="title">DEADSPAN</h1><p id="desc">Hold back the horde. Shoot the side rollers to extend bonus bridges, then break the moving crates before they reach you.</p><button class="primary" id="mainButton">START RUN</button><button class="secondary hidden" id="restart">RESET RUN</button><div class="choices hidden" id="choices"></div><div class="small" id="footnote">Swipe left or right to aim.<br>Auto-fire. Shoot blue rollers to build bridges.</div></div></section>
 </main>
 <script src="sprites-v3.js"></script>
+<script src="deadspan-3d.js"></script>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), canvas=$('field');let C=canvas.getContext('2d',{alpha:false});
+const $=id=>document.getElementById(id), canvas=$('field');let C=canvas.getContext('2d',{alpha:true});
+let scene3D=null;try{if(typeof Deadspan3D==='function'&&!new URLSearchParams(location.search).has('classic'))scene3D=new Deadspan3D($('world3d'))}catch(e){console.warn('3D renderer unavailable; using the previous graphics',e);$('world3d').style.display='none'}
 let bgCache=null,atlas=null,atlasReady=false;const atlasRows={player:0,walker:1,runner:2,giant:3};
 if(typeof Image==='function'&&typeof DEADSPAN_ATLAS==='string'){atlas=new Image();atlas.onload=()=>{atlasReady=true};atlas.src=DEADSPAN_ATLAS}
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), lerp=(a,b,t)=>a+(b-a)*t;
 function hash(n){let f=Math.sin(n*73.923+21.533)*43758.5453;return f-Math.floor(f)}
 let W=400,H=800,dpr=1,half=172;
-function resize(){let r=canvas.getBoundingClientRect();W=r.width;H=r.height;half=W*.423;dpr=Math.min(2,devicePixelRatio||1);bgCache=null;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);C.setTransform(dpr,0,0,dpr,0,0);C.imageSmoothingEnabled=true;C.imageSmoothingQuality='high'}
+function resize(){let r=canvas.getBoundingClientRect();W=r.width;H=r.height;half=W*.423;dpr=Math.min(scene3D?1.65:2,devicePixelRatio||1);bgCache=null;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);C.setTransform(dpr,0,0,dpr,0,0);C.imageSmoothingEnabled=true;C.imageSmoothingQuality='high'}
 window.addEventListener('resize',resize);resize();
 let mode='menu',pausedFrom='play',round=1,fighters=1,gun=1,shields=0,rapid=1,bonusDamage=0,pierce=0,spread=0,playerX=0,aimX=0,time=0,roundLength=20,world=0,scroll=0,fireTimer=0,spawnTimer=.3,dropTimer=1.2,spawnIndex=0,dropIndex=0,killCount=0,misses=0,flashTimer=0,toastTimer=0,muzzle=0,bullets=[],zombies=[],supplies=[],particles=[],floating=[],keys={},pointer=null,lastX=0,choiceOptions=[],lastFrame=performance.now(),sound=true,audio=null,furthest=1;
 try{sound=localStorage.getItem('deadspan-sound')!=='off'}catch{}
@@ -66,7 +69,7 @@ $('mainButton').addEventListener('click',()=>{if(mode==='pause')pause();else if(
 canvas.addEventListener('pointerdown',e=>{if(mode!=='play')return;pointer=e.pointerId;canvas.setPointerCapture(e.pointerId);lastX=e.clientX;let r=canvas.getBoundingClientRect();aimX=clamp((e.clientX-r.left-W/2)/half,-.89,.89);$('hint').classList.add('hidden')});canvas.addEventListener('pointermove',e=>{if(e.pointerId!==pointer||mode!=='play')return;aimX=clamp(aimX+(e.clientX-lastX)/half*1.15,-.89,.89);lastX=e.clientX});function up(e){if(e.pointerId===pointer)pointer=null}canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','a','d','A','D',' ','Escape'].includes(e.key))e.preventDefault();keys[e.key]=true;if(!e.repeat&&(e.key===' '||e.key==='Escape')){if(mode==='menu'||mode==='dead')startRun();else pause()}});window.addEventListener('keyup',e=>{keys[e.key]=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
-function P(x,z){let q=1/(1+z/220);return{x:W/2+x*half*q,y:H*.805-z*H*.00615,q}}
+function P(x,z){if(scene3D?.vp&&!scene3D.lost)return scene3D.project(x,z);let q=1/(1+z/220);return{x:W/2+x*half*q,y:H*.805-z*H*.00615,q}}
 function poly(p,fill,stroke,w=1){C.beginPath();p.forEach((a,i)=>i?C.lineTo(a.x,a.y):C.moveTo(a.x,a.y));C.closePath();if(fill){C.fillStyle=fill;C.fill()}if(stroke){C.strokeStyle=stroke;C.lineWidth=w;C.stroke()}}
 function line(p,stroke,w=1){C.beginPath();p.forEach((a,i)=>i?C.lineTo(a.x,a.y):C.moveTo(a.x,a.y));C.strokeStyle=stroke;C.lineWidth=w;C.stroke()}
 function ellipse(x,y,rx,ry,col){C.fillStyle=col;C.beginPath();C.ellipse(x,y,Math.max(.05,rx),Math.max(.05,ry),0,0,7);C.fill()}
@@ -353,7 +356,7 @@ function drawBullets(){
  }C.lineCap='butt'
 }
 
-function draw(){
+function drawLegacy(){
  terrain();
  if(mode==='menu'){
   for(let i=34;i>=0;i--){let t={x:(i%6-2.5)*.19+(hash(i*17)-.5)*.04,z:47+Math.floor(i/6)*7,id:i,type:i===7?'giant':'walker',hp:2,maxHp:2,hit:0};drawZombie(t)}
@@ -368,6 +371,58 @@ function draw(){
  for(let f of floating){C.globalAlpha=clamp(f.life*2,0,1);label(f.msg,f.x,f.y,15*W/400,f.col,'#28362b')}C.globalAlpha=1
 }
 
+
+// Retain the original game simulation and controls; replace only its visual presentation.
+function draw3D(){
+ let zz=zombies,ss=supplies,pp=[];
+ const delta=Math.max(0,Math.min(.1,world-lastRenderWorld)),motion=delta>0?Math.abs(playerX-renderPlayerX)/delta:0;lastRenderWorld=world;renderPlayerX=playerX;
+ if(mode==='menu'){
+  zz=[];for(let i=0;i<35;i++)zz.push({x:(i%6-2.5)*.19+(hash(i*17)-.5)*.04,z:47+Math.floor(i/6)*7,id:i,type:i===7?'giant':'walker',hp:i===7?23:2,maxHp:i===7?23:2,hit:0});
+  ss=[{x:-.845,side:-1,z:34,extent:34,type:'bridge',kind:'fighter',progress:2,steps:5,maxExtent:78,crateHP:4,life:5,limit:6,hit:0,id:0},{x:.845,side:1,z:55,extent:55,type:'bridge',kind:'gun',progress:3,steps:5,maxExtent:78,crateHP:6,life:5,limit:6,hit:0,id:1}];
+ }
+ // Smooth the visual deck extension while keeping exact collision geometry and timers.
+ const valid=new Map();
+ ss=ss.map(t=>{
+   if(t.type!=='bridge')return t;
+   const key=t.id+':'+t.side+':'+t.kind,old=bridgeMotion.get(key);
+   const prev=old==null||old>t.extent?Math.min(t.z,13):old;
+   const next=mode==='menu'?t.extent:lerp(prev,t.extent,1-Math.exp(-delta*19));
+   valid.set(key,next);return {...t,extent:next,z:next};
+ });bridgeMotion=valid;
+ const n=Math.min(fighters,18),cols=Math.min(5,Math.ceil(Math.sqrt(n*1.8))),rows=Math.ceil(n/cols),sx=.105;
+ if(n){let center=clamp(playerX,-1+(cols-1)*sx*.5,1-(cols-1)*sx*.5);
+  for(let row=rows-1;row>=0;row--){let count=Math.min(cols,n-row*cols);for(let j=0;j<count;j++)pp.push({type:'player',id:row*cols+j,x:center+(j-(count-1)/2)*sx,z:-row*4.5,hit:0,motion})}}
+ const ok=scene3D.render({world,zombies:zz,supplies:ss,players:pp,bullets:mode==='menu'?[]:bullets,muzzle},W,H,dpr);
+ if(!ok)return false;
+ C.clearRect(0,0,W,H);
+ // Screen-space readable UI follows the 3D objects, not the former sprite coordinates.
+ const proj=(x,z,y)=>scene3D.project(x,z,y);
+ const k=W/400;
+ const supplyLabel=(t,locked=false,isRoller=false)=>{
+   const p=proj(t.x,t.z,isRoller?.38:.75),top=proj(t.x,t.z,isRoller?.87:1.33),bottom=proj(t.x,t.z,-.08),s=clamp(p.q,.52,1.15)*k,w=46*s;
+   if(isRoller){label('+1',p.x,p.y+1*s,23*s,'#ffffff','#203c51');label((t.steps-t.progress)+' TO EXTEND',top.x,top.y-5*s,11.8*s,'#ffffff','#263f48')}
+   else{let kind=locked?t.kind:t.type,green=kind==='fighter';label(green?'+1 FIGHTER':'GUN +1',top.x,top.y-8*s,14*s,green?'#d4ffac':'#ffe29c','#253930');label(locked?'LOCK':String(Math.max(0,t.hp)),p.x,p.y+2*s,(locked?13:24)*s,'#fffef3','#39352d')}
+   if(!locked){rectRound(bottom.x-w/2,bottom.y+3*s,w,4.5*s,2*s,'#203837');rectRound(bottom.x-w/2,bottom.y+3*s,w*clamp(t.life/t.limit,0,1),4.5*s,2*s,isRoller?'#8be6fa':'#f6d87b')}
+ };
+ for(const t of ss){if(t.type==='bridge'){supplyLabel({...t,z:t.maxExtent},true);supplyLabel(t,false,true)}else supplyLabel(t)}
+ for(const t of zz){if(t.type==='giant'||t.hp>4){
+   let p=proj(t.x,t.z,t.type==='giant'?6.00:2.46),s=clamp(p.q,.52,1.1)*k,w=(t.type==='giant'?60:21)*s;
+   let y=p.y-5*s;rectRound(p.x-w/2,y,w,6*s,3*s,'#27312c','#1e231f');rectRound(p.x-w/2,y,w*clamp(t.hp/t.maxHp,0,1),6*s,3*s,t.type==='giant'?'#f47145':'#c8df87');
+   if(t.type==='giant'){label(String(Math.max(0,t.hp)),p.x,y-10*s,17*s,'#fff7e0','#493329')}
+ }}
+ if(mode!=='menu'&&bullets.length){const paths=[];
+   for(const b of bullets){let p=proj(b.x,b.z,1.25),q=proj(b.x-b.vx*.023,Math.max(-.5,b.z-b.vz*.023),1.25);paths.push([q.x,q.y,p.x,p.y])}
+   C.lineCap='round';
+   for(let i=0;i<3;i++){C.strokeStyle=['#ff8b3e44','#ffab45db','#fff4b8'][i];C.lineWidth=[6.2,3.0,1.25][i]*k;C.beginPath();for(const p of paths){C.moveTo(lerp(p[0],p[2],i===2?.23:0),lerp(p[1],p[3],i===2?.23:0));C.lineTo(p[2],p[3])}C.stroke()}C.lineCap='butt';
+ }
+ if(muzzle>0&&mode==='play')for(const t of pp){let p=proj(t.x-.009,t.z+5.65,1.72),s=p.q*k;C.globalAlpha=clamp(muzzle*15,0,1);ellipse(p.x,p.y,6.5*s,7.5*s,'#ffa44f89');ellipse(p.x,p.y,3*s,4*s,'#fff3b3');C.globalAlpha=1}
+ if(shields>0&&n){let p=proj(playerX,0,.3);C.strokeStyle='#a9eafaab';C.lineWidth=1.7*k;C.beginPath();C.ellipse(p.x,p.y,(17+Math.min(fighters,5)*5)*k,10*k,0,0,TAU_UI);C.stroke()}
+ for(let p of particles){C.globalAlpha=clamp(p.life/p.max,0,1);line([{x:p.x-p.vx*.025,y:p.y-p.vy*.025},{x:p.x,y:p.y}],p.col,Math.max(1,p.r*.58));ellipse(p.x,p.y,p.r*.58,p.r*.49,'#fff0b5')}C.globalAlpha=1;
+ for(let f of floating){C.globalAlpha=clamp(f.life*2,0,1);label(f.msg,f.x,f.y,15*k,f.col,'#28362b')}C.globalAlpha=1;
+ return true;
+}
+const TAU_UI=Math.PI*2;let bridgeMotion=new Map(),lastRenderWorld=0,renderPlayerX=0;
+function draw(){if(scene3D){try{if(draw3D()){if(canvas.dataset.renderer!=='webgl2')canvas.dataset.renderer='webgl2';return}}catch(e){console.warn('Switching to 2D fallback',e)}scene3D=null;$('world3d').style.display='none'}if(canvas.dataset.renderer!=='sprites'){canvas.dataset.renderer='sprites';if(mode==='menu')$('kicker').textContent='V5 · COMPATIBILITY MODE'}drawLegacy()}
 function frame(now){let dt=clamp((now-lastFrame)/1000,0,.085);lastFrame=now;while(dt>0){let step=Math.min(dt,1/60);update(step);dt-=step}draw();requestAnimationFrame(frame)}
 hud();requestAnimationFrame(frame);
 </script>
