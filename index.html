@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#142c28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Deadspan · Gorge</title>
+<title>Deadspan · Expedition</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;background:#102724;color:#f7f5e9}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -56,27 +56,47 @@ h1.small{font-size:clamp(35px,8vw,51px)}
 #restart{background:none;border:0;color:#d8ead4;font-weight:700;font-size:13px;margin-top:20px;padding:9px;cursor:pointer}
 .compat{position:absolute;z-index:6;bottom:8px;right:8px;font-size:11px;background:#102e22;color:#e5efd8;padding:5px;border-radius:5px;display:none}
 @media(max-height:700px){.hud{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}.hudtop{margin-bottom:2px}.stats{margin-top:4px}.stat{height:27px}.icon{height:27px;min-width:27px;font-size:15px}.emblem{width:50px;height:50px;margin-bottom:17px}}
+
+.place{font-size:11px;letter-spacing:.055em;text-transform:uppercase;color:#e5f1d3;font-weight:800;margin:0 1px 5px}
+.stats{grid-template-columns:1.4fr 1.35fr .55fr}
+.strength{font-size:9px;color:#b9d7f4}.strength b{font-size:11px}
+.bomb-button{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);right:12px;z-index:4;width:82px;height:72px;background:#302c20df;border:2px solid #ffd37c;border-radius:15px;box-shadow:0 4px 15px #0006;color:#ffebbc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;font-size:12px;cursor:pointer;touch-action:none}
+.bomb-icon{font-size:26px;line-height:1;color:#ffc66b}.bomb-button:disabled{opacity:.47;border-color:#a4a28c;color:#d3cab5}.bomb-button:active{transform:scale(.96)}
+#terrainFade{position:absolute;inset:0;z-index:4;background:#f5e8c2;opacity:0;pointer-events:none}
+.march{position:absolute;inset:0;z-index:5;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 135px) 16px 0;display:flex;align-items:center;flex-direction:column;background:linear-gradient(180deg,#23392d29,transparent 40%,transparent 55%,#1828228c)}
+.march-kicker{font-size:11px;font-weight:900;letter-spacing:.13em;text-transform:uppercase;text-shadow:0 2px 5px #000}
+.march h2{margin:7px 0 3px;font-size:clamp(26px,7vw,45px);font-weight:1000;color:#fff5d4;text-shadow:0 3px 7px #121b17}
+.march p{font-size:13px;font-weight:800;margin:3px 0 15px;color:#fff9e8;text-shadow:0 2px 5px #000}
+.ranks{display:flex;flex-direction:column;gap:6px;border:1px solid #d2e6ba4a;border-radius:10px;padding:10px 14px;background:#102b27dd;color:#f2f1df;min-width:190px;max-width:100%;text-align:left;margin:0 auto 9px}
+.rankSummary{letter-spacing:.04em;font-size:11px;color:#e7efcf;font-weight:900;margin-bottom:4px;text-align:center}
+.rankRow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750}.helmetDot{width:13px;height:13px;display:block;border-radius:4px;box-shadow:0 0 0 1px #ffffff5c}
+.march .ranks{position:relative;margin-top:8px;width:max-content;max-width:95%}
+.screen{overflow-y:auto}.panel{max-height:100%;overflow-y:auto;padding-bottom:8px}.choice{min-height:68px}
+@media(max-height:700px){.march{padding-top:110px}.place{margin-bottom:3px}.ranks{padding:7px 11px;gap:4px}.rankRow{font-size:12px}}
 </style>
 </head>
 <body>
-<main id="game" aria-label="Deadspan Gorge survival shooter">
+<main id="game" aria-label="Deadspan Expedition survival shooter">
 <canvas id="world" aria-hidden="true"></canvas>
 <canvas id="playfield" aria-label="Drag left or right to move the squad"></canvas>
 <div class="flash" id="flash"></div>
 <header class="hud">
-<div class="hudtop"><span class="brand">DEADSPAN / GORGE</span><div class="actions"><button id="sound" class="icon" aria-label="Mute sound">♪</button><button id="pause" class="icon" aria-label="Pause">Ⅱ</button></div></div>
-<div class="statuses"><span id="wave">WAVE 1</span><span id="time">HOLD OUT</span></div><div class="track"><div id="progress"></div></div>
-<div class="stats"><div class="stat"><i>✚</i> SQUAD <strong id="squad">1</strong></div><div class="stat weapon"><i>▰</i> <strong id="weapon">Carbine</strong></div><div class="stat"><i>⬡</i> <strong id="armor">0</strong></div></div>
+<div class="hudtop"><span class="brand">DEADSPAN / EXPEDITION</span><div class="actions"><button id="sound" class="icon" aria-label="Mute sound">♪</button><button id="pause" class="icon" aria-label="Pause">Ⅱ</button></div></div>
+<div id="place" class="place">Fernwood Crossing</div><div class="statuses"><span id="wave">WAVE 1</span><span id="time">HOLD OUT</span></div><div class="track"><div id="progress"></div></div>
+<div class="stats"><div class="stat"><i>✚</i> SQUAD <strong id="squad">1</strong><span class="strength">· PWR <b id="strength">1</b></span></div><div class="stat weapon"><i>▰</i> <strong id="weapon">Carbine</strong></div><div class="stat"><i>⬡</i> <strong id="armor">0</strong></div></div>
 </header>
 <div id="toast" role="status"></div><div id="hint"><b>‹</b> SLIDE TO RECRUIT &amp; SHOOT <b>›</b></div>
 <section class="screen" id="screen"><div class="panel">
-<div class="emblem" id="emblem"><span>✦</span></div><div class="kicker" id="kicker">GORGE SURVIVAL · V7</div><h1 id="title">DEADSPAN</h1>
-<p id="desc">Build your squad from the moving recruit gates. Shoot weapon caches to upgrade. Hold back the horde.</p>
-<div id="choices" class="choices hidden"></div><button class="primary" id="mainButton">PLAY</button><button id="restart" class="hidden">Restart from one fighter</button>
-<div class="foot" id="foot">Drag left and right · Automatic gunfire<br>Endless waves · No ads · No extra modes</div></div></section>
+<div class="emblem" id="emblem"><span>✦</span></div><div class="kicker" id="kicker">EXPEDITION · V8</div><h1 id="title">DEADSPAN</h1>
+<p id="desc">Swipe to recruit, avoid red traps, and shoot weapon caches. Promote your army and fight your way across the bridge.</p>
+<div id="roundRanks" class="ranks hidden"></div><div id="choices" class="choices hidden"></div><button class="primary" id="mainButton">PLAY</button><button id="restart" class="hidden">Restart from one fighter</button>
+<div class="foot" id="foot">Slide to move · Autogun · Tap bomb to throw<br>No ads · No downloads · Endless expedition</div></div></section>
+<button id="bombButton" class="bomb-button hidden" aria-label="Throw bomb" disabled><span class="bomb-icon">◉</span><span>BOMB <b id="bombCount">0</b></span></button>
+<div id="terrainFade" aria-hidden="true"></div>
+<section id="marchPanel" class="march hidden"><div class="march-kicker" id="marchKills"></div><h2 id="marchHeading"></h2><p id="marchPlace"></p><div id="marchRanks" class="ranks"></div></section>
 <div class="compat" id="compat">2D mode</div>
 </main>
-<script src="gorge-render.js"></script>
-<script src="gorge-game.js"></script>
+<script src="expedition-render.js?v=8"></script>
+<script src="expedition-game.js?v=8"></script>
 </body>
 </html>
